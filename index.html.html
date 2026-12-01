@@ -1,0 +1,2204 @@
+# Acchiappa il Gatto - Gioco Interattivo
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Acchiappa il Gatto!</title>
+  <style>
+    :root {
+      --primary: #ff6b6b;
+      --primary-dark: #ee5253;
+      --secondary: #feca57;
+      --bg-color: #fff5e4;
+      --card-bg: rgba(255, 255, 255, 0.92);
+      --text-dark: #2d3436;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-dark);
+    }
+
+    /* Sfondo pieno di gatti generato tramite pattern SVG inline */
+    .cat-wallpaper {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      opacity: 0.22;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Ctext x='15' y='45' font-size='34'%3E🐱%3C/text%3E%3Ctext x='100' y='40' font-size='30' transform='rotate(15 100 40)'%3E🐈%3C/text%3E%3Ctext x='55' y='95' font-size='32' transform='rotate(-12 55 95)'%3E😺%3C/text%3E%3Ctext x='135' y='105' font-size='34'%3E🐈‍⬛%3C/text%3E%3Ctext x='20' y='150' font-size='30' transform='rotate(20 20 150)'%3E😻%3C/text%3E%3Ctext x='95' y='160' font-size='32' transform='rotate(-10 95 160)'%3E🐾%3C/text%3E%3C/svg%3E");
+      background-repeat: repeat;
+      animation: bgScroll 40s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes bgScroll {
+      0% { background-position: 0 0; }
+      100% { background-position: 180px 180px; }
+    }
+
+    /* Sezione Multi-Lingua in basso a sinistra */
+    .lang-bar {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      z-index: 25;
+      background: var(--card-bg);
+      padding: 6px 10px;
+      border-radius: 50px;
+      border: 2px solid #ffeaa7;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      max-width: calc(100vw - 125px);
+    }
+
+    .lang-icon {
+      font-size: 1rem;
+      padding: 0 4px;
+    }
+
+    .lang-btn {
+      background: transparent;
+      border: none;
+      border-radius: 20px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #636e72;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+      touch-action: manipulation;
+    }
+
+    .lang-btn:hover {
+      background: #ffeaa7;
+      color: #2d3436;
+    }
+
+    .lang-btn.active {
+      background: linear-gradient(135deg, #ff7675, #d63031);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(214, 48, 49, 0.3);
+    }
+
+    /* Contatore in alto */
+    .hud-container {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      gap: 16px;
+      background: var(--card-bg);
+      padding: 12px 24px;
+      border-radius: 50px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+      border: 3px solid #ffeaa7;
+      backdrop-filter: blur(6px);
+      align-items: center;
+      max-width: 94vw;
+    }
+
+    .stat-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 75px;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 700;
+      color: #636e72;
+    }
+
+    .stat-value {
+      font-size: 1.75rem;
+      font-weight: 900;
+      color: var(--primary-dark);
+      line-height: 1.1;
+      transition: transform 0.15s ease;
+    }
+
+    .stat-value.bump {
+      transform: scale(1.3);
+    }
+
+    .divider {
+      width: 2px;
+      height: 36px;
+      background-color: #dfe6e9;
+    }
+
+    .combo-badge {
+      background: linear-gradient(135deg, #fdcb6e, #e17055);
+      color: white;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      box-shadow: 0 3px 10px rgba(225, 112, 85, 0.3);
+      white-space: nowrap;
+    }
+
+    /* Area centrale con il bottone */
+    .center-stage {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .meow-btn {
+      position: relative;
+      background: linear-gradient(145deg, #ff7675, #d63031);
+      color: white;
+      border: none;
+      border-radius: 30px;
+      padding: 22px 42px;
+      font-size: 1.5rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 10px 0 #b33939, 0 18px 30px rgba(214, 48, 49, 0.35);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      touch-action: manipulation;
+    }
+
+    .meow-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 0 #b33939, 0 22px 35px rgba(214, 48, 49, 0.4);
+    }
+
+    .meow-btn:active {
+      transform: translateY(6px);
+      box-shadow: 0 4px 0 #b33939, 0 8px 15px rgba(214, 48, 49, 0.3);
+    }
+
+    /* Sezione pubblica Controlli & Auto-Spara (fuori dal 2FA) */
+    .public-controls-panel {
+      margin-top: 18px;
+      background: var(--card-bg);
+      padding: 14px 18px;
+      border-radius: 22px;
+      border: 2px solid #ffeaa7;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      backdrop-filter: blur(6px);
+      width: 100%;
+      max-width: 440px;
+    }
+
+    .speed-control-group {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .speed-control-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #2d3436;
+    }
+
+    .speed-value-pill {
+      background: #ffeaa7;
+      color: #d63031;
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      font-weight: 900;
+    }
+
+    .speed-slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .step-btn {
+      background: #dfe6e9;
+      border: none;
+      color: #2d3436;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.12s ease, transform 0.1s ease;
+      touch-action: manipulation;
+      flex-shrink: 0;
+    }
+
+    .step-btn:hover {
+      background: #b2bec3;
+    }
+
+    .step-btn:active {
+      transform: scale(0.92);
+    }
+
+    .range-slider {
+      flex: 1;
+      accent-color: #d63031;
+      cursor: pointer;
+      height: 6px;
+    }
+
+    .auto-fire-btn {
+      background: linear-gradient(135deg, #0984e3, #6c5ce7);
+      color: white;
+      border: none;
+      border-radius: 16px;
+      padding: 10px 20px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      box-shadow: 0 4px 12px rgba(108, 92, 231, 0.3);
+      transition: transform 0.12s ease, background 0.2s ease, box-shadow 0.2s ease;
+      touch-action: manipulation;
+    }
+
+    .auto-fire-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .auto-fire-btn:active {
+      transform: scale(0.96);
+    }
+
+    .auto-fire-btn.active {
+      background: linear-gradient(135deg, #00b894, #00cec9);
+      box-shadow: 0 4px 15px rgba(0, 184, 148, 0.45);
+      animation: pulseAuto 1.2s infinite alternate;
+    }
+
+    /* Controllo cadenza auto-sparo (visibile solo quando Auto-Spara è ON) */
+    .auto-rate-wrapper {
+      width: 100%;
+      padding-top: 10px;
+      border-top: 1px dashed #dfe6e9;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .auto-rate-wrapper.visible {
+      display: flex;
+    }
+
+    .auto-rate-wrapper .range-slider {
+      accent-color: #00b894;
+    }
+
+    .auto-rate-wrapper .speed-value-pill {
+      background: #dff9fb;
+      color: #009432;
+    }
+
+    @keyframes pulseAuto {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.02); }
+    }
+
+    .rules-hint {
+      margin-top: 14px;
+      background: var(--card-bg);
+      padding: 10px 18px;
+      border-radius: 16px;
+      font-size: 0.88rem;
+      text-align: center;
+      color: #636e72;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      max-width: 440px;
+      line-height: 1.4;
+    }
+
+    .rules-hint strong {
+      color: var(--primary-dark);
+    }
+
+    /* Gatto che attraversa lo schermo */
+    .running-cat {
+      position: fixed;
+      z-index: 30;
+      font-size: 4.2rem;
+      cursor: pointer;
+      filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.22));
+      transition: transform 0.1s ease;
+      touch-action: manipulation;
+      line-height: 1;
+      padding: 14px;
+    }
+
+    .running-cat:hover {
+      transform: scale(1.15);
+    }
+
+    .running-cat:active {
+      transform: scale(0.9);
+    }
+
+    /* Testo fluttuante per punti e miagolii */
+    .floating-text {
+      position: fixed;
+      z-index: 40;
+      font-weight: 900;
+      pointer-events: none;
+      animation: floatUp 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      text-shadow: 0 2px 6px rgba(255, 255, 255, 0.95), 0 0 2px #fff;
+      white-space: nowrap;
+    }
+
+    /* Banner celebrativo Jackpot */
+    .jackpot-banner {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.5);
+      z-index: 50;
+      background: linear-gradient(135deg, #ffeaa7, #fdcb6e, #ff7675);
+      color: #2d3436;
+      padding: 24px 44px;
+      border-radius: 28px;
+      border: 5px solid #fff;
+      box-shadow: 0 15px 45px rgba(214, 48, 49, 0.45);
+      text-align: center;
+      pointer-events: none;
+      animation: jackpotPop 2.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    .jackpot-title {
+      font-size: 2.6rem;
+      font-weight: 900;
+      color: #d63031;
+      letter-spacing: 2px;
+      text-shadow: 0 2px 0 #fff;
+    }
+
+    .jackpot-sub {
+      font-size: 1.3rem;
+      font-weight: 800;
+      margin-top: 4px;
+      color: #2d3436;
+    }
+
+    /* Pulsante Sezione Sviluppatore */
+    .dev-trigger-btn {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 25;
+      background: rgba(45, 52, 54, 0.88);
+      color: #dfe6e9;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      border-radius: 50px;
+      padding: 10px 16px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+      backdrop-filter: blur(6px);
+      transition: transform 0.15s ease, background 0.15s ease;
+      touch-action: manipulation;
+    }
+
+    .dev-trigger-btn:hover {
+      background: #2d3436;
+      transform: translateY(-2px);
+    }
+
+    .dev-trigger-btn.unlocked {
+      background: linear-gradient(135deg, #00b894, #00cec9);
+      color: #fff;
+      border-color: #fff;
+    }
+
+    /* Overlay Modale Sviluppatore */
+    .dev-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .dev-overlay.open {
+      display: flex;
+    }
+
+    .dev-modal {
+      background: #1e272e;
+      color: #f5f6fa;
+      width: 100%;
+      max-width: 460px;
+      border-radius: 24px;
+      padding: 24px;
+      border: 2px solid #485460;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .dev-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #353b48;
+    }
+
+    .dev-header h2 {
+      margin: 0;
+      font-size: 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #0be881;
+    }
+
+    .dev-close-btn {
+      background: #353b48;
+      border: none;
+      color: #f5f6fa;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dev-close-btn:hover {
+      background: #ff5e57;
+    }
+
+    .dev-2fa-box {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .dev-2fa-box p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: #d2dae2;
+      line-height: 1.4;
+    }
+
+    .dev-input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 2px solid #485460;
+      background: #2f3640;
+      color: #fff;
+      font-size: 0.95rem;
+      font-family: monospace;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .dev-input:focus {
+      border-color: #0be881;
+    }
+
+    .dev-error {
+      color: #ff5e57;
+      font-size: 0.85rem;
+      font-weight: 700;
+      min-height: 1.2em;
+    }
+
+    .dev-btn {
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: none;
+      font-weight: 800;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+      touch-action: manipulation;
+    }
+
+    .dev-btn:active {
+      transform: scale(0.97);
+    }
+
+    .dev-btn-primary {
+      background: linear-gradient(135deg, #0be881, #05c46b);
+      color: #1e272e;
+      width: 100%;
+      font-size: 1rem;
+    }
+
+    .dev-controls-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .dev-section {
+      background: #2f3640;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid #353b48;
+    }
+
+    .dev-section.general-admin {
+      border-color: #ffd32a;
+      background: linear-gradient(180deg, rgba(255, 211, 42, 0.08), #2f3640);
+    }
+
+    .dev-section-title {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #808e9b;
+      font-weight: 800;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .general-badge {
+      background: #ffd32a;
+      color: #1e272e;
+      padding: 2px 8px;
+      border-radius: 8px;
+      font-size: 0.7rem;
+      font-weight: 900;
+    }
+
+    .dev-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .dev-row .dev-input {
+      flex: 1;
+      min-width: 110px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+    }
+
+    .dev-btn-action {
+      background: #3c40c6;
+      color: #fff;
+      flex: 1;
+      min-width: 100px;
+    }
+
+    .dev-btn-gold {
+      background: linear-gradient(135deg, #ffd32a, #ffa801);
+      color: #1e272e;
+      flex: 1;
+    }
+
+    .dev-btn-danger {
+      background: #ff3f34;
+      color: #fff;
+      flex: 1;
+    }
+
+    .dev-btn-small {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      border-radius: 8px;
+    }
+
+    .dev-status-bar {
+      font-size: 0.82rem;
+      color: #0be881;
+      background: rgba(11, 232, 129, 0.12);
+      padding: 8px 12px;
+      border-radius: 10px;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    /* Lista utenti 2FA nel pannello General */
+    .users-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+      max-height: 170px;
+      overflow-y: auto;
+    }
+
+    .user-item {
+      background: #1e272e;
+      border: 1px solid #485460;
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .user-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .user-name-tag {
+      font-weight: 800;
+      font-size: 0.88rem;
+      color: #f5f6fa;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .user-pass-preview {
+      font-family: monospace;
+      font-size: 0.74rem;
+      color: #0be881;
+    }
+
+    .user-item-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .user-item-actions input {
+      flex: 1;
+      padding: 5px 8px;
+      font-size: 0.82rem;
+      border-radius: 8px;
+      border: 1px solid #485460;
+      background: #2f3640;
+      color: #fff;
+      font-family: monospace;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    @keyframes jackpotPop {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.4);
+      }
+      15% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.1);
+      }
+      25% {
+        transform: translate(-50%, -50%) scale(1);
+      }
+      80% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -65%) scale(0.95);
+      }
+    }
+
+    @keyframes floatUp {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(0.7);
+      }
+      40% {
+        transform: translate(-50%, -25px) scale(1.15);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -65px) scale(1);
+      }
+    }
+
+    @media (max-width: 480px) {
+      .meow-btn {
+        font-size: 1.2rem;
+        padding: 16px 26px;
+      }
+      .running-cat {
+        font-size: 3.6rem;
+      }
+      .hud-container {
+        padding: 10px 16px;
+        gap: 10px;
+      }
+      .stat-value {
+        font-size: 1.45rem;
+      }
+      .jackpot-title {
+        font-size: 1.9rem;
+      }
+      .jackpot-banner {
+        padding: 18px 28px;
+        width: 88vw;
+      }
+      .public-controls-panel {
+        padding: 12px 14px;
+        gap: 10px;
+      }
+      .rules-hint {
+        font-size: 0.8rem;
+        padding: 8px 12px;
+      }
+      .lang-bar {
+        padding: 5px 8px;
+        gap: 2px;
+      }
+      .lang-btn {
+        padding: 4px 7px;
+        font-size: 0.72rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sfondo pieno di gatti -->
+  <div class="cat-wallpaper"></div>
+
+  <!-- Contatore Punti e Combo in alto -->
+  <div class="hud-container">
+    <div class="stat-box">
+      <span class="stat-label" id="lbl-points">Punti</span>
+      <span class="stat-value" id="score-display">0</span>
+    </div>
+    <div class="divider"></div>
+    <div class="stat-box">
+      <span class="stat-label" id="lbl-combo">Combo</span>
+      <span class="stat-value" id="combo-display">0</span>
+    </div>
+    <div class="combo-badge" id="multiplier-badge">+1 pt / gatto</div>
+  </div>
+
+  <!-- Bottone centrale -->
+  <div class="center-stage">
+    <button class="meow-btn" id="spawn-btn" aria-label="Chiama un gatto">
+      <span>🐾</span>
+      <span id="lbl-spawn-btn">MIAO! Chiama Gatto</span>
+    </button>
+
+    <!-- Sezione pubblica fuori dal 2FA: velocità gatti + Auto-Spara + velocità auto-sparo -->
+    <div class="public-controls-panel">
+      <!-- Regolazione velocità movimento gatti (sempre disponibile) -->
+      <div class="speed-control-group">
+        <div class="speed-control-header">
+          <span id="lbl-cat-speed">🏃 Velocità Movimento Gatti</span>
+          <span class="speed-value-pill" id="cat-speed-label">1.0x</span>
+        </div>
+        <div class="speed-slider-row">
+          <button type="button" class="step-btn" id="cat-speed-dec" aria-label="Diminuisci velocità gatti">−</button>
+          <input type="range" class="range-slider" id="cat-speed-slider" min="0.4" max="2.5" step="0.1" value="1.0">
+          <button type="button" class="step-btn" id="cat-speed-inc" aria-label="Aumenta velocità gatti">+</button>
+        </div>
+      </div>
+
+      <!-- Pulsante attiva/disattiva Auto-Spara -->
+      <button class="auto-fire-btn" id="auto-fire-btn" aria-label="Attiva o disattiva lancio automatico gatti">
+        <span>🚀</span>
+        <span id="auto-fire-label">Auto-Spara Gatti: OFF</span>
+      </button>
+
+      <!-- Regolazione velocità Auto-Spara (visibile e attiva SOLO quando Auto-Spara è ON) -->
+      <div class="auto-rate-wrapper" id="auto-rate-wrapper">
+        <div class="speed-control-header">
+          <span id="lbl-auto-rate">⚡ Frequenza Auto-Spara</span>
+          <span class="speed-value-pill" id="auto-rate-label">Ogni 0.75s</span>
+        </div>
+        <div class="speed-slider-row">
+          <button type="button" class="step-btn" id="auto-rate-dec" aria-label="Diminuisci frequenza auto-sparo">−</button>
+          <input type="range" class="range-slider" id="auto-rate-slider" min="150" max="2000" step="50" value="750">
+          <button type="button" class="step-btn" id="auto-rate-inc" aria-label="Aumenta frequenza auto-sparo">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="rules-hint" id="rules-hint-box">
+      Clicca il bottone e prendi il gatto al volo!<br>
+      Combo <strong>x3</strong> = +2 pt &bull; <strong>x5</strong> = +4 pt &bull; <strong>x10</strong> = +7 pt &bull; <strong>x30</strong> = +27 pt<br>
+      <strong>x100</strong> = 🎉 <strong>JACKPOT +100 pt</strong> (1 sola volta!)
+    </div>
+  </div>
+
+  <!-- Sezione Multi-Lingua -->
+  <div class="lang-bar" role="group" aria-label="Seleziona lingua">
+    <span class="lang-icon">🌐</span>
+    <button type="button" class="lang-btn active" data-lang="it">🇮🇹 IT</button>
+    <button type="button" class="lang-btn" data-lang="en">🇬🇧 EN</button>
+    <button type="button" class="lang-btn" data-lang="es">🇪🇸 ES</button>
+    <button type="button" class="lang-btn" data-lang="fr">🇫🇷 FR</button>
+    <button type="button" class="lang-btn" data-lang="de">🇩🇪 DE</button>
+  </div>
+
+  <!-- Pulsante accesso Sezione Sviluppatore -->
+  <button class="dev-trigger-btn" id="dev-open-btn" aria-label="Sezione Sviluppatore">
+    <span>🛠️</span>
+    <span>Dev</span>
+  </button>
+
+  <!-- Modale Sezione Sviluppatore con 2FA Multi-Account protetto da SHA-256 -->
+  <div class="dev-overlay" id="dev-overlay">
+    <div class="dev-modal">
+      <div class="dev-header">
+        <h2 id="lbl-dev-title">🛠️ Sezione Sviluppatore</h2>
+        <button class="dev-close-btn" id="dev-close-btn" aria-label="Chiudi">✕</button>
+      </div>
+
+      <!-- Schermata Verifica 2FA -->
+      <div class="dev-2fa-box" id="dev-auth-view">
+        <p id="lbl-dev-2fa-desc">🔐 Accedi con il tuo account <strong>2FA</strong> (utente <code>General</code> o altro account 2FA autorizzato):</p>
+        <input type="text" class="dev-input" id="dev-2fa-user-input" placeholder="Nome utente (es. General)" value="General" autocomplete="off">
+        <input type="password" class="dev-input" id="dev-2fa-pass-input" placeholder="Password 2FA..." autocomplete="off">
+        <div class="dev-error" id="dev-2fa-error"></div>
+        <button class="dev-btn dev-btn-primary" id="dev-2fa-submit">Verifica 2FA</button>
+      </div>
+
+      <!-- Pannello Controlli Sviluppatore Sbloccato -->
+      <div class="dev-controls-grid" id="dev-panel-view" style="display: none;">
+        <div class="dev-status-bar" id="dev-feedback">✅ Accesso verificato</div>
+
+        <!-- Comandi standard (visibili a TUTTI gli utenti 2FA) -->
+        <div class="dev-section">
+          <div class="dev-section-title" id="lbl-dev-sec-stats">Modifica Punti & Combo</div>
+          <div class="dev-row" style="margin-bottom: 8px;">
+            <input type="number" class="dev-input" id="dev-score-input" placeholder="Nuovi punti">
+            <button class="dev-btn dev-btn-action" id="dev-set-score">Imposta Punti</button>
+          </div>
+          <div class="dev-row">
+            <input type="number" class="dev-input" id="dev-combo-input" placeholder="Nuova combo">
+            <button class="dev-btn dev-btn-action" id="dev-set-combo">Imposta Combo</button>
+          </div>
+        </div>
+
+        <div class="dev-section">
+          <div class="dev-section-title" id="lbl-dev-sec-tests">Test Rapidi & Simulazioni</div>
+          <div class="dev-row" style="margin-bottom: 8px;">
+            <button class="dev-btn dev-btn-gold" id="dev-prep-jackpot">🎯 Prepara x99 (1 al Jackpot)</button>
+            <button class="dev-btn dev-btn-action" id="dev-spawn-wave">🐱 Ondata 5 Gatti</button>
+          </div>
+          <div class="dev-row">
+            <button class="dev-btn dev-btn-action" id="dev-toggle-slow">🐢 Slow-Mo: OFF</button>
+            <button class="dev-btn dev-btn-danger" id="dev-reset-all">🔄 Reset Totale</button>
+          </div>
+        </div>
+
+        <!-- Sezione Gestione Utenti 2FA (visibile SOLO all'utente General) -->
+        <div class="dev-section general-admin" id="general-users-section" style="display: none;">
+          <div class="dev-section-title">
+            <span id="lbl-dev-sec-users">👑 Gestione Account 2FA</span>
+            <span class="general-badge" id="lbl-general-badge">SOLO GENERAL</span>
+          </div>
+
+          <!-- Crea nuovo account 2FA -->
+          <div class="dev-row" style="margin-bottom: 8px;">
+            <input type="text" class="dev-input" id="new-2fa-username" placeholder="Nuovo utente" autocomplete="off">
+            <input type="password" class="dev-input" id="new-2fa-password" placeholder="Password" autocomplete="off">
+          </div>
+          <button class="dev-btn dev-btn-gold" id="create-2fa-user-btn" style="width: 100%;">➕ Crea Nuovo Account 2FA</button>
+
+          <!-- Elenco account esistenti con aggiorna password ed elimina -->
+          <div class="users-list" id="dev-users-list"></div>
+        </div>
+
+        <button class="dev-btn" id="dev-lock-btn" style="background: #485460; color: #fff;">🔒 Disconnetti Sessione 2FA</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Dizionario Multi-Lingua
+    const TRANSLATIONS = {
+      it: {
+        pageTitle: 'Acchiappa il Gatto!',
+        points: 'Punti',
+        combo: 'Combo',
+        spawnBtn: 'MIAO! Chiama Gatto',
+        meowFloat: 'Miao! 🎵',
+        catSpeed: '🏃 Velocità Movimento Gatti',
+        autoFireOn: 'Auto-Spara Gatti: ON',
+        autoFireOff: 'Auto-Spara Gatti: OFF',
+        autoRate: '⚡ Frequenza Auto-Spara',
+        catsPerSec: (rate, sec) => `${rate} gatti/s (${sec}s)`,
+        rulesHtml: `Clicca il bottone e prendi il gatto al volo!<br>
+          Combo <strong>x3</strong> = +2 pt &bull; <strong>x5</strong> = +4 pt &bull; <strong>x10</strong> = +7 pt &bull; <strong>x30</strong> = +27 pt<br>
+          <strong>x100</strong> = 🎉 <strong>JACKPOT +100 pt</strong> (1 sola volta!)`,
+        badgeUltra: '👑 ULTRA COMBO x30+ (+27 pt)',
+        badgeMega: '🔥 COMBO x10+ (+7 pt)',
+        badgeSuper: '⚡ COMBO x5+ (+4 pt)',
+        badgeCombo: '✨ COMBO x3+ (+2 pt)',
+        badgeNext: (pts) => `Prossimo: +${pts} pt`,
+        escaped: 'Scappato! Combo persa 😿',
+        jackpotBannerSub: 'COMBO x100! +100 PUNTI!',
+        jackpotFloat: '🎰 JACKPOT! +100!',
+        devTitle: '🛠️ Sezione Sviluppatore',
+        dev2faDesc: '🔐 Accedi con il tuo account <strong>2FA</strong> (utente <code>General</code> o altro account 2FA autorizzato):',
+        devUserPlaceholder: 'Nome utente (es. General)',
+        devPassPlaceholder: 'Password 2FA...',
+        devVerifyBtn: 'Verifica 2FA',
+        devAuthError: '❌ Utente o password 2FA non validi.',
+        devConnectedAdmin: (u) => `👑 Connesso come ${u} (Super Admin)`,
+        devConnectedStd: (u) => `✅ Connesso come ${u} (Standard 2FA)`,
+        devSecStats: 'Modifica Punti & Combo',
+        devScorePh: 'Nuovi punti',
+        devSetScoreBtn: 'Imposta Punti',
+        devComboPh: 'Nuova combo',
+        devSetComboBtn: 'Imposta Combo',
+        devSecTests: 'Test Rapidi & Simulazioni',
+        devPrepJackpotBtn: '🎯 Prepara x99 (1 al Jackpot)',
+        devSpawnWaveBtn: '🐱 Ondata 5 Gatti',
+        devSlowOn: '🐢 Slow-Mo: ON',
+        devSlowOff: '🐢 Slow-Mo: OFF',
+        devResetBtn: '🔄 Reset Totale',
+        devSecUsers: '👑 Gestione Account 2FA',
+        devGeneralBadge: 'SOLO GENERAL',
+        devNewUserPh: 'Nuovo utente',
+        devNewPassPh: 'Password',
+        devCreateUserBtn: '➕ Crea Nuovo Account 2FA',
+        devUpdatePwPh: 'Nuova password...',
+        devUpdatePwBtn: 'Aggiorna PW',
+        devDeleteBtn: 'Elimina',
+        devLogoutBtn: '🔒 Disconnetti Sessione 2FA',
+        devHashProtected: '🔒 SHA-256 Protetta',
+        fbScoreSet: (s) => `✅ Punti impostati a ${s}`,
+        fbComboSet: (c) => `✅ Combo impostata a x${c}`,
+        fbJackpotReady: '🎯 Combo a x99 e Jackpot pronto: prendi 1 gatto!',
+        fbSlowOn: '🐢 Modalità rallentatore attiva',
+        fbSlowOff: '⚡ Velocità normale ripristinata',
+        fbReset: '🔄 Punti, Combo e Jackpot azzerati',
+        fbInvalidPw: '⚠️ Inserisci una nuova password valida',
+        fbPwUpdated: (u) => `🔑 Password cifrata aggiornata per "${u}"`,
+        fbUserDeleted: (u) => `🗑️ Utente 2FA "${u}" eliminato`,
+        fbMissingFields: '⚠️ Inserisci sia nome utente che password',
+        fbUserExists: (u) => `⚠️ L'utente "${u}" esiste già`,
+        fbUserCreated: (u) => `✅ Account 2FA "${u}" creato con hash SHA-256!`
+      },
+      en: {
+        pageTitle: 'Catch the Cat!',
+        points: 'Points',
+        combo: 'Combo',
+        spawnBtn: 'MEOW! Call Cat',
+        meowFloat: 'Meow! 🎵',
+        catSpeed: '🏃 Cat Movement Speed',
+        autoFireOn: 'Auto-Spawn Cats: ON',
+        autoFireOff: 'Auto-Spawn Cats: OFF',
+        autoRate: '⚡ Auto-Spawn Rate',
+        catsPerSec: (rate, sec) => `${rate} cats/s (${sec}s)`,
+        rulesHtml: `Click the button and catch the cat mid-run!<br>
+          Combo <strong>x3</strong> = +2 pts &bull; <strong>x5</strong> = +4 pts &bull; <strong>x10</strong> = +7 pts &bull; <strong>x30</strong> = +27 pts<br>
+          <strong>x100</strong> = 🎉 <strong>JACKPOT +100 pts</strong> (once only!)`,
+        badgeUltra: '👑 ULTRA COMBO x30+ (+27 pts)',
+        badgeMega: '🔥 COMBO x10+ (+7 pts)',
+        badgeSuper: '⚡ COMBO x5+ (+4 pts)',
+        badgeCombo: '✨ COMBO x3+ (+2 pts)',
+        badgeNext: (pts) => `Next: +${pts} pt`,
+        escaped: 'Escaped! Combo lost 😿',
+        jackpotBannerSub: 'COMBO x100! +100 POINTS!',
+        jackpotFloat: '🎰 JACKPOT! +100!',
+        devTitle: '🛠️ Developer Section',
+        dev2faDesc: '🔐 Sign in with your <strong>2FA</strong> account (<code>General</code> user or authorized 2FA account):',
+        devUserPlaceholder: 'Username (e.g. General)',
+        devPassPlaceholder: '2FA Password...',
+        devVerifyBtn: 'Verify 2FA',
+        devAuthError: '❌ Invalid 2FA username or password.',
+        devConnectedAdmin: (u) => `👑 Signed in as ${u} (Super Admin)`,
+        devConnectedStd: (u) => `✅ Signed in as ${u} (Standard 2FA)`,
+        devSecStats: 'Edit Points & Combo',
+        devScorePh: 'New points',
+        devSetScoreBtn: 'Set Points',
+        devComboPh: 'New combo',
+        devSetComboBtn: 'Set Combo',
+        devSecTests: 'Quick Tests & Simulations',
+        devPrepJackpotBtn: '🎯 Prep x99 (1 to Jackpot)',
+        devSpawnWaveBtn: '🐱 Wave of 5 Cats',
+        devSlowOn: '🐢 Slow-Mo: ON',
+        devSlowOff: '🐢 Slow-Mo: OFF',
+        devResetBtn: '🔄 Full Reset',
+        devSecUsers: '👑 2FA Account Management',
+        devGeneralBadge: 'GENERAL ONLY',
+        devNewUserPh: 'New username',
+        devNewPassPh: 'Password',
+        devCreateUserBtn: '➕ Create New 2FA Account',
+        devUpdatePwPh: 'New password...',
+        devUpdatePwBtn: 'Update PW',
+        devDeleteBtn: 'Delete',
+        devLogoutBtn: '🔒 Lock 2FA Session',
+        devHashProtected: '🔒 SHA-256 Protected',
+        fbScoreSet: (s) => `✅ Points set to ${s}`,
+        fbComboSet: (c) => `✅ Combo set to x${c}`,
+        fbJackpotReady: '🎯 Combo at x99 & Jackpot ready: catch 1 cat!',
+        fbSlowOn: '🐢 Slow-motion mode enabled',
+        fbSlowOff: '⚡ Normal speed restored',
+        fbReset: '🔄 Points, Combo and Jackpot reset',
+        fbInvalidPw: '⚠️ Please enter a valid new password',
+        fbPwUpdated: (u) => `🔑 Encrypted password updated for "${u}"`,
+        fbUserDeleted: (u) => `🗑️ 2FA user "${u}" deleted`,
+        fbMissingFields: '⚠️ Enter both username and password',
+        fbUserExists: (u) => `⚠️ User "${u}" already exists`,
+        fbUserCreated: (u) => `✅ 2FA account "${u}" created with SHA-256!`
+      },
+      es: {
+        pageTitle: '¡Atrapa al Gato!',
+        points: 'Puntos',
+        combo: 'Combo',
+        spawnBtn: '¡MIAU! Llamar Gato',
+        meowFloat: '¡Miau! 🎵',
+        catSpeed: '🏃 Velocidad de los Gatos',
+        autoFireOn: 'Auto-Disparo Gatos: ON',
+        autoFireOff: 'Auto-Disparo Gatos: OFF',
+        autoRate: '⚡ Frecuencia Auto-Disparo',
+        catsPerSec: (rate, sec) => `${rate} gatos/s (${sec}s)`,
+        rulesHtml: `¡Haz clic en el botón y atrapa al gato al vuelo!<br>
+          Combo <strong>x3</strong> = +2 pts &bull; <strong>x5</strong> = +4 pts &bull; <strong>x10</strong> = +7 pts &bull; <strong>x30</strong> = +27 pts<br>
+          <strong>x100</strong> = 🎉 <strong>JACKPOT +100 pts</strong> (¡solo 1 vez!)`,
+        badgeUltra: '👑 ULTRA COMBO x30+ (+27 pts)',
+        badgeMega: '🔥 COMBO x10+ (+7 pts)',
+        badgeSuper: '⚡ COMBO x5+ (+4 pts)',
+        badgeCombo: '✨ COMBO x3+ (+2 pts)',
+        badgeNext: (pts) => `Siguiente: +${pts} pt`,
+        escaped: '¡Escapó! Combo perdido 😿',
+        jackpotBannerSub: '¡COMBO x100! ¡+100 PUNTOS!',
+        jackpotFloat: '🎰 ¡JACKPOT! +100!',
+        devTitle: '🛠️ Sección Desarrollador',
+        dev2faDesc: '🔐 Inicia sesión con tu cuenta <strong>2FA</strong> (usuario <code>General</code> u otra cuenta 2FA autorizada):',
+        devUserPlaceholder: 'Usuario (ej. General)',
+        devPassPlaceholder: 'Contraseña 2FA...',
+        devVerifyBtn: 'Verificar 2FA',
+        devAuthError: '❌ Usuario o contraseña 2FA no válidos.',
+        devConnectedAdmin: (u) => `👑 Conectado como ${u} (Super Admin)`,
+        devConnectedStd: (u) => `✅ Conectado como ${u} (2FA Estándar)`,
+        devSecStats: 'Modificar Puntos y Combo',
+        devScorePh: 'Nuevos puntos',
+        devSetScoreBtn: 'Fijar Puntos',
+        devComboPh: 'Nuevo combo',
+        devSetComboBtn: 'Fijar Combo',
+        devSecTests: 'Pruebas Rápidas y Simulaciones',
+        devPrepJackpotBtn: '🎯 Preparar x99 (1 al Jackpot)',
+        devSpawnWaveBtn: '🐱 Oleada de 5 Gatos',
+        devSlowOn: '🐢 Cámara Lenta: ON',
+        devSlowOff: '🐢 Cámara Lenta: OFF',
+        devResetBtn: '🔄 Reinicio Total',
+        devSecUsers: '👑 Gestión de Cuentas 2FA',
+        devGeneralBadge: 'SOLO GENERAL',
+        devNewUserPh: 'Nuevo usuario',
+        devNewPassPh: 'Contraseña',
+        devCreateUserBtn: '➕ Crear Nueva Cuenta 2FA',
+        devUpdatePwPh: 'Nueva contraseña...',
+        devUpdatePwBtn: 'Actualizar PW',
+        devDeleteBtn: 'Eliminar',
+        devLogoutBtn: '🔒 Cerrar Sesión 2FA',
+        devHashProtected: '🔒 SHA-256 Protegida',
+        fbScoreSet: (s) => `✅ Puntos fijados en ${s}`,
+        fbComboSet: (c) => `✅ Combo fijado en x${c}`,
+        fbJackpotReady: '🎯 Combo en x99 y Jackpot listo: ¡atrapa 1 gato!',
+        fbSlowOn: '🐢 Modo cámara lenta activado',
+        fbSlowOff: '⚡ Velocidad normal restaurada',
+        fbReset: '🔄 Puntos, Combo y Jackpot reiniciados',
+        fbInvalidPw: '⚠️ Introduce una nueva contraseña válida',
+        fbPwUpdated: (u) => `🔑 Contraseña cifrada actualizada para "${u}"`,
+        fbUserDeleted: (u) => `🗑️ Usuario 2FA "${u}" eliminado`,
+        fbMissingFields: '⚠️ Introduce usuario y contraseña',
+        fbUserExists: (u) => `⚠️ El usuario "${u}" ya existe`,
+        fbUserCreated: (u) => `✅ ¡Cuenta 2FA "${u}" creada con SHA-256!`
+      },
+      fr: {
+        pageTitle: 'Attrape le Chat !',
+        points: 'Points',
+        combo: 'Combo',
+        spawnBtn: 'MIAOU ! Appeler Chat',
+        meowFloat: 'Miaou ! 🎵',
+        catSpeed: '🏃 Vitesse des Chats',
+        autoFireOn: 'Tir Auto Chats : ON',
+        autoFireOff: 'Tir Auto Chats : OFF',
+        autoRate: '⚡ Fréquence Tir Auto',
+        catsPerSec: (rate, sec) => `${rate} chats/s (${sec}s)`,
+        rulesHtml: `Clique sur le bouton et attrape le chat au vol !<br>
+          Combo <strong>x3</strong> = +2 pts &bull; <strong>x5</strong> = +4 pts &bull; <strong>x10</strong> = +7 pts &bull; <strong>x30</strong> = +27 pts<br>
+          <strong>x100</strong> = 🎉 <strong>JACKPOT +100 pts</strong> (1 seule fois !)`,
+        badgeUltra: '👑 ULTRA COMBO x30+ (+27 pts)',
+        badgeMega: '🔥 COMBO x10+ (+7 pts)',
+        badgeSuper: '⚡ COMBO x5+ (+4 pts)',
+        badgeCombo: '✨ COMBO x3+ (+2 pts)',
+        badgeNext: (pts) => `Suivant : +${pts} pt`,
+        escaped: 'Échappé ! Combo perdu 😿',
+        jackpotBannerSub: 'COMBO x100 ! +100 POINTS !',
+        jackpotFloat: '🎰 JACKPOT ! +100 !',
+        devTitle: '🛠️ Section Développeur',
+        dev2faDesc: '🔐 Connecte-toi avec ton compte <strong>2FA</strong> (utilisateur <code>General</code> ou compte 2FA autorisé) :',
+        devUserPlaceholder: 'Utilisateur (ex. General)',
+        devPassPlaceholder: 'Mot de passe 2FA...',
+        devVerifyBtn: 'Vérifier 2FA',
+        devAuthError: '❌ Utilisateur ou mot de passe 2FA invalide.',
+        devConnectedAdmin: (u) => `👑 Connecté en tant que ${u} (Super Admin)`,
+        devConnectedStd: (u) => `✅ Connecté en tant que ${u} (2FA Standard)`,
+        devSecStats: 'Modifier Points & Combo',
+        devScorePh: 'Nouveaux points',
+        devSetScoreBtn: 'Définir Points',
+        devComboPh: 'Nouveau combo',
+        devSetComboBtn: 'Définir Combo',
+        devSecTests: 'Tests Rapides & Simulations',
+        devPrepJackpotBtn: '🎯 Préparer x99 (1 du Jackpot)',
+        devSpawnWaveBtn: '🐱 Vague de 5 Chats',
+        devSlowOn: '🐢 Ralenti : ON',
+        devSlowOff: '🐢 Ralenti : OFF',
+        devResetBtn: '🔄 Réinitialiser Tout',
+        devSecUsers: '👑 Gestion Comptes 2FA',
+        devGeneralBadge: 'GENERAL UNIQUEMENT',
+        devNewUserPh: 'Nouvel utilisateur',
+        devNewPassPh: 'Mot de passe',
+        devCreateUserBtn: '➕ Créer Nouveau Compte 2FA',
+        devUpdatePwPh: 'Nouveau mot de passe...',
+        devUpdatePwBtn: 'Maj MDP',
+        devDeleteBtn: 'Supprimer',
+        devLogoutBtn: '🔒 Verrouiller Session 2FA',
+        devHashProtected: '🔒 SHA-256 Protégé',
+        fbScoreSet: (s) => `✅ Points définis à ${s}`,
+        fbComboSet: (c) => `✅ Combo défini à x${c}`,
+        fbJackpotReady: '🎯 Combo à x99 & Jackpot prêt : attrape 1 chat !',
+        fbSlowOn: '🐢 Mode ralenti activé',
+        fbSlowOff: '⚡ Vitesse normale rétablie',
+        fbReset: '🔄 Points, Combo et Jackpot réinitialisés',
+        fbInvalidPw: '⚠️ Saisis un nouveau mot de passe valide',
+        fbPwUpdated: (u) => `🔑 Mot de passe chiffré mis à jour pour "${u}"`,
+        fbUserDeleted: (u) => `🗑️ Utilisateur 2FA "${u}" supprimé`,
+        fbMissingFields: '⚠️ Saisis un nom d\'utilisateur et un mot de passe',
+        fbUserExists: (u) => `⚠️ L'utilisateur "${u}" existe déjà`,
+        fbUserCreated: (u) => `✅ Compte 2FA "${u}" créé avec SHA-256 !`
+      },
+      de: {
+        pageTitle: 'Fang die Katze!',
+        points: 'Punkte',
+        combo: 'Combo',
+        spawnBtn: 'MIAU! Katze rufen',
+        meowFloat: 'Miau! 🎵',
+        catSpeed: '🏃 Katzengeschwindigkeit',
+        autoFireOn: 'Auto-Katzenstart: AN',
+        autoFireOff: 'Auto-Katzenstart: AUS',
+        autoRate: '⚡ Auto-Start-Frequenz',
+        catsPerSec: (rate, sec) => `${rate} Katzen/s (${sec}s)`,
+        rulesHtml: `Klicke den Button und fange die Katze im Lauf!<br>
+          Combo <strong>x3</strong> = +2 Pkt &bull; <strong>x5</strong> = +4 Pkt &bull; <strong>x10</strong> = +7 Pkt &bull; <strong>x30</strong> = +27 Pkt<br>
+          <strong>x100</strong> = 🎉 <strong>JACKPOT +100 Pkt</strong> (nur 1 Mal!)`,
+        badgeUltra: '👑 ULTRA COMBO x30+ (+27 Pkt)',
+        badgeMega: '🔥 COMBO x10+ (+7 Pkt)',
+        badgeSuper: '⚡ COMBO x5+ (+4 Pkt)',
+        badgeCombo: '✨ COMBO x3+ (+2 Pkt)',
+        badgeNext: (pts) => `Nächste: +${pts} Pkt`,
+        escaped: 'Entkommen! Combo verloren 😿',
+        jackpotBannerSub: 'COMBO x100! +100 PUNKTE!',
+        jackpotFloat: '🎰 JACKPOT! +100!',
+        devTitle: '🛠️ Entwicklerbereich',
+        dev2faDesc: '🔐 Melde dich mit deinem <strong>2FA</strong>-Konto an (Benutzer <code>General</code> oder autorisiertes 2FA-Konto):',
+        devUserPlaceholder: 'Benutzername (z.B. General)',
+        devPassPlaceholder: '2FA-Passwort...',
+        devVerifyBtn: '2FA prüfen',
+        devAuthError: '❌ Ungültiger 2FA-Benutzername oder Passwort.',
+        devConnectedAdmin: (u) => `👑 Angemeldet als ${u} (Super-Admin)`,
+        devConnectedStd: (u) => `✅ Angemeldet als ${u} (Standard 2FA)`,
+        devSecStats: 'Punkte & Combo ändern',
+        devScorePh: 'Neue Punkte',
+        devSetScoreBtn: 'Punkte setzen',
+        devComboPh: 'Neue Combo',
+        devSetComboBtn: 'Combo setzen',
+        devSecTests: 'Schnelltests & Simulationen',
+        devPrepJackpotBtn: '🎯 x99 vorbereiten (1 bis Jackpot)',
+        devSpawnWaveBtn: '🐱 Welle von 5 Katzen',
+        devSlowOn: '🐢 Zeitlupe: AN',
+        devSlowOff: '🐢 Zeitlupe: AUS',
+        devResetBtn: '🔄 Alles zurücksetzen',
+        devSecUsers: '👑 2FA-Kontoverwaltung',
+        devGeneralBadge: 'NUR GENERAL',
+        devNewUserPh: 'Neuer Benutzer',
+        devNewPassPh: 'Passwort',
+        devCreateUserBtn: '➕ Neues 2FA-Konto erstellen',
+        devUpdatePwPh: 'Neues Passwort...',
+        devUpdatePwBtn: 'PW ändern',
+        devDeleteBtn: 'Löschen',
+        devLogoutBtn: '🔒 2FA-Sitzung sperren',
+        devHashProtected: '🔒 SHA-256 Geschützt',
+        fbScoreSet: (s) => `✅ Punkte auf ${s} gesetzt`,
+        fbComboSet: (c) => `✅ Combo auf x${c} gesetzt`,
+        fbJackpotReady: '🎯 Combo auf x99 & Jackpot bereit: fange 1 Katze!',
+        fbSlowOn: '🐢 Zeitlupenmodus aktiv',
+        fbSlowOff: '⚡ Normale Geschwindigkeit wiederhergestellt',
+        fbReset: '🔄 Punkte, Combo und Jackpot zurückgesetzt',
+        fbInvalidPw: '⚠️ Bitte ein gültiges neues Passwort eingeben',
+        fbPwUpdated: (u) => `🔑 Verschlüsseltes Passwort für "${u}" aktualisiert`,
+        fbUserDeleted: (u) => `🗑️ 2FA-Benutzer "${u}" gelöscht`,
+        fbMissingFields: '⚠️ Benutzername und Passwort eingeben',
+        fbUserExists: (u) => `⚠️ Benutzer "${u}" existiert bereits`,
+        fbUserCreated: (u) => `✅ 2FA-Konto "${u}" mit SHA-256 erstellt!`
+      }
+    };
+
+    const STORAGE_KEY_LANG = 'cat_game_lang_v1';
+    let currentLang = 'it';
+    try {
+      const savedLang = localStorage.getItem(STORAGE_KEY_LANG);
+      if (savedLang && TRANSLATIONS[savedLang]) {
+        currentLang = savedLang;
+      }
+    } catch (e) {}
+
+    function t() {
+      return TRANSLATIONS[currentLang] || TRANSLATIONS.it;
+    }
+
+    // Stato del gioco
+    let score = 0;
+    let combo = 0;
+    let jackpotClaimed = false;
+    let lastEdge = -1;
+    let lastPosPercent = -1;
+    let audioCtx = null;
+
+    // Stato controlli pubblici (fuori dal 2FA)
+    let catSpeedMultiplier = 1.0;
+    let autoFireActive = false;
+    let autoFireDelayMs = 750;
+    let autoFireInterval = null;
+
+    // --- Crittografia SHA-256 (nessuna password in chiaro nel codice sorgente) ---
+    const STORAGE_KEY_2FA = 'cat_game_2fa_accounts_sha256_v2';
+    const DEFAULT_GENERAL_SALT = 'catgame_salt_general_v1';
+    const DEFAULT_GENERAL_HASH = 'c1c794e76fa05a98b6826526d6a6c30dd16c1d319c30a18bc5dd5600a7052f71';
+
+    async function sha256Hex(text) {
+      const data = new TextEncoder().encode(text);
+      if (window.crypto && window.crypto.subtle) {
+        const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
+        return Array.from(new Uint8Array(hashBuffer))
+          .map(b => b.toString(16).padStart(2, '0'))
+          .join('');
+      }
+      // Fallback SHA-256 puro in JS per contesti senza SubtleCrypto
+      return sha256Fallback(data);
+    }
+
+    function sha256Fallback(bytes) {
+      const K = [
+        0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+        0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+        0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+        0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+        0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+        0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+        0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+        0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+      ];
+      let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+      const l = bytes.length;
+      const bitLen = l * 8;
+      const padLen = (((l + 8) >> 6) + 1) * 64;
+      const buf = new Uint8Array(padLen);
+      buf.set(bytes);
+      buf[l] = 0x80;
+      const dv = new DataView(buf.buffer);
+      dv.setUint32(padLen - 8, Math.floor(bitLen / 0x100000000), false);
+      dv.setUint32(padLen - 4, bitLen >>> 0, false);
+
+      const W = new Uint32Array(64);
+      const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+
+      for (let i = 0; i < padLen; i += 64) {
+        for (let t = 0; t < 16; t++) W[t] = dv.getUint32(i + t * 4, false);
+        for (let t = 16; t < 64; t++) {
+          const s0 = rotr(W[t-15], 7) ^ rotr(W[t-15], 18) ^ (W[t-15] >>> 3);
+          const s1 = rotr(W[t-2], 17) ^ rotr(W[t-2], 19) ^ (W[t-2] >>> 10);
+          W[t] = (W[t-16] + s0 + W[t-7] + s1) >>> 0;
+        }
+        let [a, b, c, d, e, f, g, h] = H;
+        for (let t = 0; t < 64; t++) {
+          const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+          const ch = (e & f) ^ (~e & g);
+          const temp1 = (h + S1 + ch + K[t] + W[t]) >>> 0;
+          const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const temp2 = (S0 + maj) >>> 0;
+          h = g; g = f; f = e; e = (d + temp1) >>> 0;
+          d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+        }
+        H = [
+          (H[0]+a)>>>0, (H[1]+b)>>>0, (H[2]+c)>>>0, (H[3]+d)>>>0,
+          (H[4]+e)>>>0, (H[5]+f)>>>0, (H[6]+g)>>>0, (H[7]+h)>>>0
+        ];
+      }
+      return H.map(v => v.toString(16).padStart(8, '0')).join('');
+    }
+
+    function generateSalt() {
+      const arr = new Uint8Array(12);
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(arr);
+      } else {
+        for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 256);
+      }
+      return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function hashPasswordWithSalt(password, salt) {
+      return await sha256Hex(`${salt}:${password}`);
+    }
+
+    const DEFAULT_GENERAL_USER = {
+      username: 'General',
+      salt: DEFAULT_GENERAL_SALT,
+      passwordHash: DEFAULT_GENERAL_HASH,
+      isGeneral: true
+    };
+
+    function load2faAccounts() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_2FA);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (
+            Array.isArray(parsed) &&
+            parsed.some(u => u.username && u.username.toLowerCase() === 'general' && u.passwordHash && u.salt)
+          ) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return [{ ...DEFAULT_GENERAL_USER }];
+    }
+
+    function save2faAccounts() {
+      try {
+        localStorage.setItem(STORAGE_KEY_2FA, JSON.stringify(twoFaAccounts));
+      } catch (e) {}
+    }
+
+    let twoFaAccounts = load2faAccounts();
+    let currentDevUser = null;
+    let devSlowMo = false;
+
+    const scoreDisplay = document.getElementById('score-display');
+    const comboDisplay = document.getElementById('combo-display');
+    const multiplierBadge = document.getElementById('multiplier-badge');
+    const spawnBtn = document.getElementById('spawn-btn');
+
+    // Elementi UI controlli pubblici
+    const catSpeedSlider = document.getElementById('cat-speed-slider');
+    const catSpeedLabel = document.getElementById('cat-speed-label');
+    const catSpeedDec = document.getElementById('cat-speed-dec');
+    const catSpeedInc = document.getElementById('cat-speed-inc');
+
+    const autoFireBtn = document.getElementById('auto-fire-btn');
+    const autoFireLabel = document.getElementById('auto-fire-label');
+    const autoRateWrapper = document.getElementById('auto-rate-wrapper');
+    const autoRateSlider = document.getElementById('auto-rate-slider');
+    const autoRateLabel = document.getElementById('auto-rate-label');
+    const autoRateDec = document.getElementById('auto-rate-dec');
+    const autoRateInc = document.getElementById('auto-rate-inc');
+
+    const catEmojis = ['🐈', '🐈‍⬛', '🐱', '😺', '😸', '😻', '😼', '😽'];
+
+    // Applica la lingua selezionata a tutta l'interfaccia
+    function applyLanguage(langCode) {
+      if (!TRANSLATIONS[langCode]) return;
+      currentLang = langCode;
+      try {
+        localStorage.setItem(STORAGE_KEY_LANG, langCode);
+      } catch (e) {}
+
+      const dict = t();
+      document.documentElement.lang = langCode;
+      document.title = dict.pageTitle;
+
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.lang === langCode);
+      });
+
+      document.getElementById('lbl-points').textContent = dict.points;
+      document.getElementById('lbl-combo').textContent = dict.combo;
+      document.getElementById('lbl-spawn-btn').textContent = dict.spawnBtn;
+      document.getElementById('lbl-cat-speed').textContent = dict.catSpeed;
+      autoFireLabel.textContent = autoFireActive ? dict.autoFireOn : dict.autoFireOff;
+      document.getElementById('lbl-auto-rate').textContent = dict.autoRate;
+
+      const catsPerSec = (1000 / autoFireDelayMs).toFixed(1);
+      autoRateLabel.textContent = dict.catsPerSec(catsPerSec, (autoFireDelayMs / 1000).toFixed(2));
+
+      document.getElementById('rules-hint-box').innerHTML = dict.rulesHtml;
+
+      document.getElementById('lbl-dev-title').textContent = dict.devTitle;
+      document.getElementById('lbl-dev-2fa-desc').innerHTML = dict.dev2faDesc;
+      document.getElementById('dev-2fa-user-input').placeholder = dict.devUserPlaceholder;
+      document.getElementById('dev-2fa-pass-input').placeholder = dict.devPassPlaceholder;
+      document.getElementById('dev-2fa-submit').textContent = dict.devVerifyBtn;
+
+      document.getElementById('lbl-dev-sec-stats').textContent = dict.devSecStats;
+      document.getElementById('dev-score-input').placeholder = dict.devScorePh;
+      document.getElementById('dev-set-score').textContent = dict.devSetScoreBtn;
+      document.getElementById('dev-combo-input').placeholder = dict.devComboPh;
+      document.getElementById('dev-set-combo').textContent = dict.devSetComboBtn;
+
+      document.getElementById('lbl-dev-sec-tests').textContent = dict.devSecTests;
+      document.getElementById('dev-prep-jackpot').textContent = dict.devPrepJackpotBtn;
+      document.getElementById('dev-spawn-wave').textContent = dict.devSpawnWaveBtn;
+      document.getElementById('dev-toggle-slow').textContent = devSlowMo ? dict.devSlowOn : dict.devSlowOff;
+      document.getElementById('dev-reset-all').textContent = dict.devResetBtn;
+
+      document.getElementById('lbl-dev-sec-users').textContent = dict.devSecUsers;
+      document.getElementById('lbl-general-badge').textContent = dict.devGeneralBadge;
+      document.getElementById('new-2fa-username').placeholder = dict.devNewUserPh;
+      document.getElementById('new-2fa-password').placeholder = dict.devNewPassPh;
+      document.getElementById('create-2fa-user-btn').textContent = dict.devCreateUserBtn;
+      document.getElementById('dev-lock-btn').textContent = dict.devLogoutBtn;
+
+      updateHUD();
+      if (currentDevUser) {
+        renderDevModal();
+      }
+    }
+
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        applyLanguage(btn.dataset.lang);
+      });
+    });
+
+    // Sintetizzatore Web Audio per generare il miagolio senza file esterni
+    function playMeowSound() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+        const gain = audioCtx.createGain();
+
+        osc.type = 'sawtooth';
+
+        const basePitch = 360 + Math.random() * 90;
+        osc.frequency.setValueAtTime(basePitch * 0.85, now);
+        osc.frequency.exponentialRampToValueAtTime(basePitch * 1.45, now + 0.14);
+        osc.frequency.exponentialRampToValueAtTime(basePitch * 0.72, now + 0.48);
+
+        filter.type = 'lowpass';
+        filter.Q.setValueAtTime(4.5, now);
+        filter.frequency.setValueAtTime(600, now);
+        filter.frequency.exponentialRampToValueAtTime(2200, now + 0.15);
+        filter.frequency.exponentialRampToValueAtTime(750, now + 0.48);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.28, now + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.52);
+      } catch (e) {}
+    }
+
+    // Suono allegro quando si clicca il gatto
+    function playCatchSound(comboCount) {
+      try {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = 'triangle';
+        const pitchBoost = Math.min(comboCount * 35, 650);
+        osc.frequency.setValueAtTime(520 + pitchBoost, now);
+        osc.frequency.exponentialRampToValueAtTime(880 + pitchBoost, now + 0.12);
+
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.16);
+      } catch (e) {}
+    }
+
+    // Fanfara per il Jackpot
+    function playJackpotSound() {
+      try {
+        if (!audioCtx) return;
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, idx) => {
+          const now = audioCtx.currentTime + idx * 0.1;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.25, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.36);
+        });
+      } catch (e) {}
+    }
+
+    // Calcola punti in base alle regole combo richieste
+    function getPointsForCombo(currentCombo) {
+      if (currentCombo === 100 && !jackpotClaimed) {
+        jackpotClaimed = true;
+        return 100;
+      }
+      if (currentCombo >= 30) return 27;
+      if (currentCombo >= 10) return 7;
+      if (currentCombo >= 5) return 4;
+      if (currentCombo >= 3) return 2;
+      return 1;
+    }
+
+    function updateHUD() {
+      const dict = t();
+      scoreDisplay.textContent = score;
+      comboDisplay.textContent = combo;
+
+      scoreDisplay.classList.remove('bump');
+      void scoreDisplay.offsetWidth;
+      scoreDisplay.classList.add('bump');
+
+      if (combo >= 30) {
+        multiplierBadge.textContent = dict.badgeUltra;
+      } else if (combo >= 10) {
+        multiplierBadge.textContent = dict.badgeMega;
+      } else if (combo >= 5) {
+        multiplierBadge.textContent = dict.badgeSuper;
+      } else if (combo >= 3) {
+        multiplierBadge.textContent = dict.badgeCombo;
+      } else {
+        const nextPoints = (combo + 1 >= 3) ? 2 : 1;
+        multiplierBadge.textContent = dict.badgeNext(nextPoints);
+      }
+    }
+
+    function showFloatingText(x, y, text, color = '#d63031', size = '1.4rem') {
+      const el = document.createElement('div');
+      el.className = 'floating-text';
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.style.color = color;
+      el.style.fontSize = size;
+      el.textContent = text;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 950);
+    }
+
+    function showJackpotBanner() {
+      const dict = t();
+      const banner = document.createElement('div');
+      banner.className = 'jackpot-banner';
+      banner.innerHTML = `
+        <div class="jackpot-title">🎰 JACKPOT! 🎰</div>
+        <div class="jackpot-sub">${dict.jackpotBannerSub}</div>
+      `;
+      document.body.appendChild(banner);
+      setTimeout(() => banner.remove(), 2450);
+    }
+
+    // Genera un percorso curvo (Bezier) che parte sempre da un bordo diverso,
+    // passa OBBLIGATORIAMENTE vicino al centro dello schermo e attraversa tutto il campo
+    function getCenterCrossingPath() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const margin = 65;
+
+      let startEdge;
+      do {
+        startEdge = Math.floor(Math.random() * 4);
+      } while (startEdge === lastEdge);
+      lastEdge = startEdge;
+
+      let posPercent;
+      do {
+        posPercent = 0.15 + Math.random() * 0.7;
+      } while (Math.abs(posPercent - lastPosPercent) < 0.2);
+      lastPosPercent = posPercent;
+
+      let startX, startY;
+      if (startEdge === 0) {
+        startX = w * posPercent;
+        startY = -margin;
+      } else if (startEdge === 1) {
+        startX = w + margin;
+        startY = h * posPercent;
+      } else if (startEdge === 2) {
+        startX = w * posPercent;
+        startY = h + margin;
+      } else {
+        startX = -margin;
+        startY = h * posPercent;
+      }
+
+      const midX = w * (0.5 + (Math.random() - 0.5) * 0.44);
+      const midY = h * (0.5 + (Math.random() - 0.5) * 0.44);
+
+      const oppositeEdge = (startEdge + 2) % 4;
+      const endPercent = 0.15 + Math.random() * 0.7;
+      let endX, endY;
+
+      if (oppositeEdge === 0) {
+        endX = w * endPercent;
+        endY = -margin;
+      } else if (oppositeEdge === 1) {
+        endX = w + margin;
+        endY = h * endPercent;
+      } else if (oppositeEdge === 2) {
+        endX = w * endPercent;
+        endY = h + margin;
+      } else {
+        endX = -margin;
+        endY = h * endPercent;
+      }
+
+      const ctrlX = 2 * midX - 0.5 * (startX + endX);
+      const ctrlY = 2 * midY - 0.5 * (startY + endY);
+
+      return { startX, startY, ctrlX, ctrlY, endX, endY };
+    }
+
+    function spawnCat() {
+      const { startX, startY, ctrlX, ctrlY, endX, endY } = getCenterCrossingPath();
+      const cat = document.createElement('div');
+      cat.className = 'running-cat';
+      cat.textContent = catEmojis[Math.floor(Math.random() * catEmojis.length)];
+      document.body.appendChild(cat);
+
+      let caught = false;
+      const startTime = performance.now();
+      const baseDuration = (2600 + Math.random() * 600) / catSpeedMultiplier;
+      const duration = devSlowMo ? baseDuration * 2 : baseDuration;
+      let prevX = startX;
+
+      function handleCatch(e) {
+        e.stopPropagation();
+        if (caught) return;
+        caught = true;
+
+        const dict = t();
+        combo += 1;
+        const isJackpotNow = (combo === 100 && !jackpotClaimed);
+        const earned = getPointsForCombo(combo);
+        score += earned;
+        updateHUD();
+
+        const rect = cat.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+
+        if (isJackpotNow) {
+          playJackpotSound();
+          showJackpotBanner();
+          showFloatingText(cx, cy, dict.jackpotFloat, '#d63031', '2.5rem');
+        } else {
+          playCatchSound(combo);
+          let popupText = `+${earned}`;
+          let popupColor = '#00b894';
+          let popupSize = '1.5rem';
+
+          if (combo === 3) {
+            popupText = `+2! COMBO x3!`;
+            popupColor = '#e17055';
+            popupSize = '1.75rem';
+          } else if (combo === 5) {
+            popupText = `+4! COMBO x5!`;
+            popupColor = '#d63031';
+            popupSize = '1.95rem';
+          } else if (combo === 10) {
+            popupText = `+7! MEGA COMBO x10!`;
+            popupColor = '#6c5ce7';
+            popupSize = '2.1rem';
+          } else if (combo === 30) {
+            popupText = `+27! ULTRA COMBO x30! 👑`;
+            popupColor = '#e84393';
+            popupSize = '2.35rem';
+          } else if (combo > 30) {
+            popupText = `+${earned} (x${combo})`;
+            popupColor = '#e84393';
+            popupSize = '1.8rem';
+          } else if (combo > 3) {
+            popupText = `+${earned} (x${combo})`;
+            popupColor = '#e17055';
+            popupSize = '1.65rem';
+          }
+
+          showFloatingText(cx, cy, popupText, popupColor, popupSize);
+        }
+
+        cat.remove();
+      }
+
+      cat.addEventListener('pointerdown', handleCatch);
+
+      function animateCat(now) {
+        if (caught) return;
+        const elapsed = now - startTime;
+        const tVal = elapsed / duration;
+
+        if (tVal >= 1) {
+          cat.remove();
+          if (combo > 0) {
+            combo = 0;
+            updateHUD();
+            const safeX = Math.min(Math.max(endX, 80), window.innerWidth - 80);
+            const safeY = Math.min(Math.max(endY, 100), window.innerHeight - 60);
+            showFloatingText(safeX, safeY, t().escaped, '#636e72', '1.1rem');
+          }
+          return;
+        }
+
+        const invT = 1 - tVal;
+        const currentX = invT * invT * startX + 2 * invT * tVal * ctrlX + tVal * tVal * endX;
+        const bounce = Math.sin(tVal * Math.PI * 10) * 14;
+        const currentY = invT * invT * startY + 2 * invT * tVal * ctrlY + tVal * tVal * endY + bounce;
+
+        const goingRight = currentX >= prevX;
+        prevX = currentX;
+
+        cat.style.left = `${currentX}px`;
+        cat.style.top = `${currentY}px`;
+        cat.style.transform = `translate(-50%, -50%) scaleX(${goingRight ? -1 : 1})`;
+
+        requestAnimationFrame(animateCat);
+      }
+
+      requestAnimationFrame(animateCat);
+    }
+
+    function triggerCatLaunch() {
+      playMeowSound();
+
+      const rect = spawnBtn.getBoundingClientRect();
+      const randomX = rect.left + rect.width * (0.25 + Math.random() * 0.5);
+      showFloatingText(randomX, rect.top - 10, t().meowFloat, '#ff6b6b', '1.3rem');
+
+      spawnCat();
+    }
+
+    spawnBtn.addEventListener('click', triggerCatLaunch);
+
+    // --- Controllo Velocità Movimento Gatti (pubblico) ---
+    function updateCatSpeed(newSpeed) {
+      const clamped = Math.min(2.5, Math.max(0.4, Math.round(newSpeed * 10) / 10));
+      catSpeedMultiplier = clamped;
+      catSpeedSlider.value = clamped.toFixed(1);
+      catSpeedLabel.textContent = `${clamped.toFixed(1)}x`;
+    }
+
+    catSpeedSlider.addEventListener('input', (e) => {
+      updateCatSpeed(parseFloat(e.target.value));
+    });
+
+    catSpeedDec.addEventListener('click', () => {
+      updateCatSpeed(catSpeedMultiplier - 0.2);
+    });
+
+    catSpeedInc.addEventListener('click', () => {
+      updateCatSpeed(catSpeedMultiplier + 0.2);
+    });
+
+    // --- Logica Auto-Spara & Cadenza (visibile solo quando Auto-Spara è attivo) ---
+    function restartAutoFireTimer() {
+      if (autoFireInterval) {
+        clearInterval(autoFireInterval);
+        autoFireInterval = null;
+      }
+      if (autoFireActive) {
+        autoFireInterval = setInterval(triggerCatLaunch, autoFireDelayMs);
+      }
+    }
+
+    function updateAutoFireRate(newDelayMs) {
+      if (!autoFireActive) return;
+      const clamped = Math.min(2000, Math.max(150, Math.round(newDelayMs / 50) * 50));
+      autoFireDelayMs = clamped;
+      autoRateSlider.value = clamped;
+      const catsPerSec = (1000 / clamped).toFixed(1);
+      autoRateLabel.textContent = t().catsPerSec(catsPerSec, (clamped / 1000).toFixed(2));
+      restartAutoFireTimer();
+    }
+
+    autoFireBtn.addEventListener('click', () => {
+      autoFireActive = !autoFireActive;
+      const dict = t();
+      if (autoFireActive) {
+        autoFireBtn.classList.add('active');
+        autoFireLabel.textContent = dict.autoFireOn;
+        autoRateWrapper.classList.add('visible');
+        updateAutoFireRate(autoFireDelayMs);
+        triggerCatLaunch();
+      } else {
+        autoFireBtn.classList.remove('active');
+        autoFireLabel.textContent = dict.autoFireOff;
+        autoRateWrapper.classList.remove('visible');
+        restartAutoFireTimer();
+      }
+    });
+
+    autoRateSlider.addEventListener('input', (e) => {
+      if (!autoFireActive) return;
+      const rawVal = parseInt(e.target.value, 10);
+      const invertedDelay = 2150 - rawVal;
+      updateAutoFireRate(invertedDelay);
+    });
+
+    autoRateDec.addEventListener('click', () => {
+      if (!autoFireActive) return;
+      updateAutoFireRate(autoFireDelayMs + 100);
+      autoRateSlider.value = 2150 - autoFireDelayMs;
+    });
+
+    autoRateInc.addEventListener('click', () => {
+      if (!autoFireActive) return;
+      updateAutoFireRate(autoFireDelayMs - 100);
+      autoRateSlider.value = 2150 - autoFireDelayMs;
+    });
+
+    autoRateSlider.value = 2150 - autoFireDelayMs;
+
+    // --- Logica Sezione Sviluppatore & 2FA Multi-Account con Hash SHA-256 ---
+    const devOverlay = document.getElementById('dev-overlay');
+    const devOpenBtn = document.getElementById('dev-open-btn');
+    const devCloseBtn = document.getElementById('dev-close-btn');
+    const devAuthView = document.getElementById('dev-auth-view');
+    const devPanelView = document.getElementById('dev-panel-view');
+    const dev2faUserInput = document.getElementById('dev-2fa-user-input');
+    const dev2faPassInput = document.getElementById('dev-2fa-pass-input');
+    const dev2faError = document.getElementById('dev-2fa-error');
+    const dev2faSubmit = document.getElementById('dev-2fa-submit');
+    const devFeedback = document.getElementById('dev-feedback');
+    const generalUsersSection = document.getElementById('general-users-section');
+    const devUsersList = document.getElementById('dev-users-list');
+
+    function isGeneralLoggedIn() {
+      return Boolean(currentDevUser && currentDevUser.isGeneral);
+    }
+
+    function renderUsersList() {
+      if (!isGeneralLoggedIn()) return;
+      const dict = t();
+      devUsersList.innerHTML = '';
+
+      twoFaAccounts.forEach((acc) => {
+        const item = document.createElement('div');
+        item.className = 'user-item';
+
+        const top = document.createElement('div');
+        top.className = 'user-item-top';
+
+        const nameTag = document.createElement('span');
+        nameTag.className = 'user-name-tag';
+        nameTag.textContent = acc.isGeneral ? `👑 ${acc.username} (Admin)` : `👤 ${acc.username}`;
+
+        const passPreview = document.createElement('span');
+        passPreview.className = 'user-pass-preview';
+        passPreview.textContent = dict.devHashProtected;
+
+        top.appendChild(nameTag);
+        top.appendChild(passPreview);
+
+        const actions = document.createElement('div');
+        actions.className = 'user-item-actions';
+
+        const newPassInput = document.createElement('input');
+        newPassInput.type = 'password';
+        newPassInput.placeholder = dict.devUpdatePwPh;
+        newPassInput.autocomplete = 'off';
+
+        const updatePassBtn = document.createElement('button');
+        updatePassBtn.type = 'button';
+        updatePassBtn.className = 'dev-btn dev-btn-action dev-btn-small';
+        updatePassBtn.textContent = dict.devUpdatePwBtn;
+        updatePassBtn.addEventListener('click', async () => {
+          if (!isGeneralLoggedIn()) return;
+          const updatedPw = newPassInput.value.trim();
+          if (!updatedPw) {
+            devFeedback.textContent = t().fbInvalidPw;
+            return;
+          }
+          const newSalt = generateSalt();
+          acc.salt = newSalt;
+          acc.passwordHash = await hashPasswordWithSalt(updatedPw, newSalt);
+          save2faAccounts();
+          newPassInput.value = '';
+          renderUsersList();
+          devFeedback.textContent = t().fbPwUpdated(acc.username);
+        });
+
+        actions.appendChild(newPassInput);
+        actions.appendChild(updatePassBtn);
+
+        if (!acc.isGeneral) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'dev-btn dev-btn-danger dev-btn-small';
+          delBtn.textContent = dict.devDeleteBtn;
+          delBtn.addEventListener('click', () => {
+            if (!isGeneralLoggedIn()) return;
+            twoFaAccounts = twoFaAccounts.filter(u => u.username !== acc.username);
+            save2faAccounts();
+            renderUsersList();
+            devFeedback.textContent = t().fbUserDeleted(acc.username);
+          });
+          actions.appendChild(delBtn);
+        }
+
+        item.appendChild(top);
+        item.appendChild(actions);
+        devUsersList.appendChild(item);
+      });
+    }
+
+    function renderDevModal() {
+      const dict = t();
+      if (currentDevUser) {
+        devAuthView.style.display = 'none';
+        devPanelView.style.display = 'flex';
+        devOpenBtn.classList.add('unlocked');
+
+        if (isGeneralLoggedIn()) {
+          devFeedback.textContent = dict.devConnectedAdmin(currentDevUser.username);
+          generalUsersSection.style.display = 'block';
+          renderUsersList();
+        } else {
+          devFeedback.textContent = dict.devConnectedStd(currentDevUser.username);
+          generalUsersSection.style.display = 'none';
+        }
+      } else {
+        devAuthView.style.display = 'flex';
+        devPanelView.style.display = 'none';
+        generalUsersSection.style.display = 'none';
+        devOpenBtn.classList.remove('unlocked');
+        dev2faPassInput.value = '';
+        dev2faError.textContent = '';
+        setTimeout(() => dev2faInputFocus(), 50);
+      }
+    }
+
+    function dev2faInputFocus() {
+      if (dev2faUserInput.value.trim()) {
+        dev2faPassInput.focus();
+      } else {
+        dev2faUserInput.focus();
+      }
+    }
+
+    async function verify2FA() {
+      const enteredUser = dev2faUserInput.value.trim();
+      const enteredPass = dev2faPassInput.value.trim();
+
+      const candidate = twoFaAccounts.find(
+        acc => acc.username.toLowerCase() === enteredUser.toLowerCase()
+      );
+
+      if (candidate && enteredPass) {
+        const computedHash = await hashPasswordWithSalt(enteredPass, candidate.salt);
+        if (computedHash === candidate.passwordHash) {
+          currentDevUser = candidate;
+          dev2faError.textContent = '';
+          renderDevModal();
+          return;
+        }
+      }
+
+      dev2faError.textContent = t().devAuthError;
+      dev2faPassInput.value = '';
+      dev2faPassInput.focus();
+    }
+
+    // Creazione nuovo utente 2FA con hash SHA-256 (solo da account General)
+    document.getElementById('create-2fa-user-btn').addEventListener('click', async () => {
+      if (!isGeneralLoggedIn()) return;
+      const usernameInput = document.getElementById('new-2fa-username');
+      const passwordInput = document.getElementById('new-2fa-password');
+
+      const newUser = usernameInput.value.trim();
+      const newPass = passwordInput.value.trim();
+
+      if (!newUser || !newPass) {
+        devFeedback.textContent = t().fbMissingFields;
+        return;
+      }
+
+      if (twoFaAccounts.some(u => u.username.toLowerCase() === newUser.toLowerCase())) {
+        devFeedback.textContent = t().fbUserExists(newUser);
+        return;
+      }
+
+      const salt = generateSalt();
+      const passwordHash = await hashPasswordWithSalt(newPass, salt);
+
+      twoFaAccounts.push({
+        username: newUser,
+        salt,
+        passwordHash,
+        isGeneral: false
+      });
+      save2faAccounts();
+      usernameInput.value = '';
+      passwordInput.value = '';
+      renderUsersList();
+      devFeedback.textContent = t().fbUserCreated(newUser);
+    });
+
+    devOpenBtn.addEventListener('click', () => {
+      devOverlay.classList.add('open');
+      renderDevModal();
+    });
+
+    devCloseBtn.addEventListener('click', () => {
+      devOverlay.classList.remove('open');
+    });
+
+    devOverlay.addEventListener('click', (e) => {
+      if (e.target === devOverlay) {
+        devOverlay.classList.remove('open');
+      }
+    });
+
+    dev2faSubmit.addEventListener('click', verify2FA);
+    dev2faPassInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') verify2FA();
+    });
+    dev2faUserInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') dev2faPassInput.focus();
+    });
+
+    // Azioni Sviluppatore (accessibili a tutti gli utenti 2FA autenticati)
+    document.getElementById('dev-set-score').addEventListener('click', () => {
+      if (!currentDevUser) return;
+      const val = parseInt(document.getElementById('dev-score-input').value, 10);
+      if (!isNaN(val) && val >= 0) {
+        score = val;
+        updateHUD();
+        devFeedback.textContent = t().fbScoreSet(score);
+      }
+    });
+
+    document.getElementById('dev-set-combo').addEventListener('click', () => {
+      if (!currentDevUser) return;
+      const val = parseInt(document.getElementById('dev-combo-input').value, 10);
+      if (!isNaN(val) && val >= 0) {
+        combo = val;
+        updateHUD();
+        devFeedback.textContent = t().fbComboSet(combo);
+      }
+    });
+
+    document.getElementById('dev-prep-jackpot').addEventListener('click', () => {
+      if (!currentDevUser) return;
+      combo = 99;
+      jackpotClaimed = false;
+      updateHUD();
+      devFeedback.textContent = t().fbJackpotReady;
+    });
+
+    document.getElementById('dev-spawn-wave').addEventListener('click', () => {
+      if (!currentDevUser) return;
+      devOverlay.classList.remove('open');
+      for (let i = 0; i < 5; i++) {
+        setTimeout(() => spawnCat(), i * 250);
+      }
+    });
+
+    const slowBtn = document.getElementById('dev-toggle-slow');
+    slowBtn.addEventListener('click', () => {
+      if (!currentDevUser) return;
+      devSlowMo = !devSlowMo;
+      slowBtn.textContent = devSlowMo ? t().devSlowOn : t().devSlowOff;
+      devFeedback.textContent = devSlowMo ? t().fbSlowOn : t().fbSlowOff;
+    });
+
+    document.getElementById('dev-reset-all').addEventListener('click', () => {
+      if (!currentDevUser) return;
+      score = 0;
+      combo = 0;
+      jackpotClaimed = false;
+      updateHUD();
+      devFeedback.textContent = t().fbReset;
+    });
+
+    document.getElementById('dev-lock-btn').addEventListener('click', () => {
+      currentDevUser = null;
+      renderDevModal();
+    });
+
+    // Inizializza la lingua all'avvio
+    applyLanguage(currentLang);
+  </script>
+</body>
+</html>
+
+
